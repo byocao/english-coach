@@ -13,6 +13,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '11 2 * * 1' # weekly: the project still builds and the live site still answers; nothing is deployed
   workflow_dispatch:
 
 permissions:
@@ -28,8 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -42,7 +44,7 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     needs: check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -52,14 +54,14 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check out private assets (Tororo & Hijiki)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: byocao/wancha-assets
           token: ${{ secrets.ASSETS_TOKEN }}
           path: live2d-extra
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -76,4 +78,14 @@ jobs:
       - name: Smoke test
         run: |
           curl -fsS https://wancha.byocao.com/ | grep -q "Wancha"
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://wancha.byocao.com/api/me)" = "401"
+
+  live:
+    name: The live site answers
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          curl -fsS --retry 3 https://wancha.byocao.com/ | grep -q "Wancha"
           test "$(curl -s -o /dev/null -w '%{http_code}' https://wancha.byocao.com/api/me)" = "401"

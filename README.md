@@ -169,6 +169,7 @@ Workers AI (Whisper, Llama) needs Wrangler signed in to a Cloudflare account. Wi
 
 - **CI** – every pull request and every push to `main`: install, typecheck and build (including the landing-page prerender).
 - **CD** – every push to `main` that passes CI: apply pending D1 migrations, deploy the Worker, smoke-test the site.
+- **Every Monday** – CI runs again and the live site is checked. Nothing is deployed.
 
 Repository secrets used by the workflow:
 
